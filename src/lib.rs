@@ -183,6 +183,8 @@ where
                 env::VarError::NotPresent => Ok(None),
                 env::VarError::NotUnicode(..) => Err(EnvVarError::new(self.variable, e)),
             })?
+            // empty strings are treated as absent values
+            .filter(|v| !v.is_empty())
             .map(|v| self.parse(&v))
             .transpose()
     }
