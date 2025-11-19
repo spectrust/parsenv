@@ -1,0 +1,9 @@
+[package]
+name = "lib_env"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+lib_error.workspace = true
+thiserror.workspace = true
