@@ -40,9 +40,11 @@
 // ::END CLIPPY LINTS::
 
 use std::{
-    any::Any, env, error::Error as StdError, marker::PhantomData, str::FromStr, time::Duration,
+    any::Any, borrow::Cow, env, error::Error as StdError, marker::PhantomData, str::FromStr,
+    time::Duration,
 };
 
+use chrono::TimeDelta;
 use lib_error::ErrStringWithSource;
 
 /// An abstraction aroudn environment variable parsing.
@@ -66,7 +68,7 @@ use lib_error::ErrStringWithSource;
 /// EnvVars that have configured defaults may also be parsed with `.parse_or_default()`,
 /// which will return the provided default if the variable is absent.
 pub struct EnvVar<P, D> {
-    variable: &'static str,
+    variable: Cow<'static, str>,
     parser: P,
     default: D,
 }
@@ -76,9 +78,17 @@ impl EnvVar<EnvVarNoParser, EnvVarNoDefault> {
     /// Construct a new EnvVar.
     ///
     /// Must specify a parser in order to parse.
-    pub const fn new(variable: &'static str) -> Self {
+    pub fn new(variable: impl Into<Cow<'static, str>>) -> Self {
         Self {
-            variable,
+            variable: variable.into(),
+            parser: EnvVarNoParser,
+            default: EnvVarNoDefault,
+        }
+    }
+
+    pub fn const_new(variable: &'static str) -> Self {
+        Self {
+            variable: Cow::Borrowed(variable),
             parser: EnvVarNoParser,
             default: EnvVarNoDefault,
         }
@@ -171,17 +181,18 @@ where
     Self: ParseEnvVarValue,
 {
     fn parse_required(&self) -> Result<Self::Value, EnvVarError> {
-        let raw = env::var(self.variable).map_err(|e| EnvVarError::new(self.variable, e))?;
+        let raw = env::var(self.variable.as_ref())
+            .map_err(|e| EnvVarError::new(self.variable.clone(), e))?;
 
         self.parse(&raw)
     }
 
     fn parse_optional(&self) -> Result<Option<Self::Value>, EnvVarError> {
-        env::var(self.variable)
+        env::var(self.variable.as_ref())
             .map(Some)
             .or_else(|e| match e {
                 env::VarError::NotPresent => Ok(None),
-                env::VarError::NotUnicode(..) => Err(EnvVarError::new(self.variable, e)),
+                env::VarError::NotUnicode(..) => Err(EnvVarError::new(self.variable.clone(), e)),
             })?
             // empty strings are treated as absent values
             .filter(|v| !v.is_empty())
@@ -246,7 +257,7 @@ where
 
     fn parse(&self, val: &str) -> Result<Self::Value, EnvVarError> {
         val.parse()
-            .map_err(|e| EnvVarError::parse_error::<Self::Value>(self.variable, val, e))
+            .map_err(|e| EnvVarError::parse_error::<Self::Value>(self.variable.clone(), val, e))
     }
 }
 
@@ -261,7 +272,7 @@ where
         self.parser
             .0
             .parse(val)
-            .map_err(|e| EnvVarError::new(self.variable, e))
+            .map_err(|e| EnvVarError::new(self.variable.clone(), e))
     }
 }
 
@@ -316,6 +327,32 @@ impl EnvVarParser for DurationEnvVarParser {
             .map(|v| match self.unit {
                 DurationEnvVarUnit::Milliseconds => Duration::from_millis(v),
                 DurationEnvVarUnit::Seconds => Duration::from_secs(v),
+                DurationEnvVarUnit::Days => Duration::from_secs(v.saturating_mul(86400)),
+            })
+    }
+}
+
+pub struct TimeDeltaEnvVarParser {
+    unit: DurationEnvVarUnit,
+}
+impl TimeDeltaEnvVarParser {
+    pub const fn new(unit: DurationEnvVarUnit) -> Self {
+        Self { unit }
+    }
+}
+impl EnvVarParser for TimeDeltaEnvVarParser {
+    type Value = TimeDelta;
+
+    fn parse(&self, val: &str) -> Result<Self::Value, EnvVarErrorKind> {
+        // type variable so we can specify it in parse_error() without it going
+        // out of sync w/the rest of the funciton
+        type T = i64;
+        val.parse::<T>()
+            .map_err(|e| EnvVarErrorKind::parse_error::<T>(val, e))
+            .map(|v| match self.unit {
+                DurationEnvVarUnit::Milliseconds => TimeDelta::milliseconds(v),
+                DurationEnvVarUnit::Seconds => TimeDelta::seconds(v),
+                DurationEnvVarUnit::Days => TimeDelta::days(v),
             })
     }
 }
@@ -323,6 +360,7 @@ impl EnvVarParser for DurationEnvVarParser {
 pub enum DurationEnvVarUnit {
     Milliseconds,
     Seconds,
+    Days,
 }
 
 #[derive(Debug, thiserror::Error)]
