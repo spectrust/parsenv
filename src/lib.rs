@@ -142,6 +142,19 @@ where
             default: EnvVarDefault { value },
         }
     }
+
+    pub fn use_default(self) -> EnvVar<P, EnvVarDefault<<Self as ParseEnvVarValue>::Value>>
+    where
+        <Self as ParseEnvVarValue>::Value: Default,
+    {
+        EnvVar {
+            variable: self.variable,
+            parser: self.parser,
+            default: EnvVarDefault {
+                value: <Self as ParseEnvVarValue>::Value::default(),
+            },
+        }
+    }
 }
 
 /// Marker type for an EnvVar that has not configured a parser.
