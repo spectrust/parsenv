@@ -320,6 +320,7 @@ impl EnvVarParser for BoolEnvVarParser {
 
 /// Parser for integer Duration env vars, specifying what unit to expect.
 #[repr(transparent)]
+#[derive(Debug, Copy, Clone)]
 pub struct DurationEnvVarParser {
     unit: DurationEnvVarUnit,
 }
@@ -345,6 +346,7 @@ impl EnvVarParser for DurationEnvVarParser {
     }
 }
 
+#[derive(Debug, Copy, Clone)]
 pub struct TimeDeltaEnvVarParser {
     unit: DurationEnvVarUnit,
 }
@@ -370,6 +372,7 @@ impl EnvVarParser for TimeDeltaEnvVarParser {
     }
 }
 
+#[derive(Debug, Copy, Clone)]
 pub enum DurationEnvVarUnit {
     Milliseconds,
     Seconds,
