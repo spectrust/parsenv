@@ -325,6 +325,8 @@ pub struct DurationEnvVarParser {
     unit: DurationEnvVarUnit,
 }
 impl DurationEnvVarParser {
+    pub const SECONDS: Self = DurationEnvVarParser::new(DurationEnvVarUnit::Seconds);
+
     pub const fn new(unit: DurationEnvVarUnit) -> Self {
         Self { unit }
     }
