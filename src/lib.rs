@@ -87,6 +87,14 @@ impl<D> EnvVar<EnvVarNoParser, D> {
         }
     }
 
+    pub fn with_bool_parser(self) -> EnvVar<EnvVarCustomParser<BoolEnvVarParser>, D> {
+        EnvVar {
+            variable: self.variable,
+            parser: EnvVarCustomParser(BoolEnvVarParser),
+            default: self.default,
+        }
+    }
+
     /// Configure the EnvVar to use the provided parser to parse the variable value.
     pub fn with_custom_parser<T>(self, parser: T) -> EnvVar<EnvVarCustomParser<T>, D>
     where
