@@ -1,19 +1,4 @@
 //! Library for common environment variable parsing functionality and types.
-// ::START CLIPPY LINTS::
-// -------------------------------------------------------------------
-// Non-default Lints
-// -------------------------------------------------------------------
-// This block is auto-generated. Please do not edit it directly! If you would
-// like to make changes, either adjust the global lint settings in the
-// root-level Cargo.toml, override at your own package's Cargo.toml,
-// or, where you need build-level config, update in `scripts/insert-clippy-lints.sh`.
-// -------------------------------------------------------------------
-// Always allow printing in test code
-#![cfg_attr(test, allow(clippy::dbg_macro))]
-#![cfg_attr(test, allow(clippy::print_stdout))]
-#![cfg_attr(test, allow(clippy::print_stderr))]
-// -------------------------------------------------------------------
-// ::END CLIPPY LINTS::
 
 use std::{
     any::Any, borrow::Cow, env, error::Error as StdError, marker::PhantomData, str::FromStr,
@@ -21,9 +6,8 @@ use std::{
 };
 
 use chrono::TimeDelta;
-use lib_error::ErrStringWithSource;
 
-/// An abstraction aroudn environment variable parsing.
+/// An abstraction around environment variable parsing.
 ///
 /// Construct an env var using EnvVar::new("variable_name").
 ///
@@ -454,5 +438,26 @@ impl From<std::env::VarError> for EnvVarErrorKind {
             env::VarError::NotPresent => Self::RequiredAbsent,
             env::VarError::NotUnicode(..) => Self::InvalidUtf8(value),
         }
+    }
+}
+
+pub trait ErrStringWithSource {
+    fn err_with_source(&self) -> String;
+}
+
+impl<E> ErrStringWithSource for E
+where
+    E: std::error::Error,
+    E: ?Sized,
+{
+    fn err_with_source(&self) -> String {
+        format!(
+            "{self}{}",
+            if let Some(source) = self.source() {
+                format!(": {source}")
+            } else {
+                String::from("")
+            }
+        )
     }
 }

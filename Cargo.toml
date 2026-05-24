@@ -1,10 +1,12 @@
 [package]
-name = "lib_env"
+name = "parsenv"
 version = "0.1.0"
-edition.workspace = true
-publish.workspace = true
+edition = "2024"
+license = "BSD-3-Clause"
+authors = ["Matthew Planchard <msplanchard@gmail.com>", "Jay Cunningham", "Rachel Kelmenson"]
+description = "Utilities for easy definition and parsing of environment variables"
+homepage = "https://github.com/spectrust/parsenv"
 
 [dependencies]
-chrono.workspace = true
-lib_error.workspace = true
-thiserror.workspace = true
+chrono = "0.4.44"
+thiserror = "2.0.18"
